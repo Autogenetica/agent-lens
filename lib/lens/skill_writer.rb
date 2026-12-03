@@ -152,11 +152,24 @@ module Lens
       slug.split("-").map(&:capitalize).join(" ")
     end
 
-    # YAML-safe quoting for description and other string values. Uses
-    # double-quoted style and escapes embedded double quotes/backslashes.
+    YAML_ESCAPES = {
+      "\\" => "\\\\", '"' => "\\\"", "\n" => "\\n", "\r" => "\\r", "\t" => "\\t",
+      "\u0085" => "\\N", " " => "\\L", " " => "\\P"
+    }.freeze
+    # C0 and C1 controls, DEL, YAML's extra line breaks, and the two
+    # noncharacters Psych refuses even inside a quoted scalar.
+    YAML_ESCAPE_RE = /[\\"\u0000-\u001f\u007f-\u009f  ￾￿]/.freeze
+
+    # YAML double-quoted scalar for frontmatter values. Escapes backslash,
+    # double quote, and every control or line-break character, so no value
+    # (a --description flag, a model id, a corpus filename) can end the
+    # string early or start a new frontmatter key. Uses the block form of
+    # gsub: in a replacement *string*, "\\\\" collapses back to one
+    # backslash, which is the bug this replaced.
     def yaml_escape(value)
-      s = value.to_s
-      escaped = s.gsub("\\", "\\\\").gsub('"', '\\"')
+      escaped = value.to_s.gsub(YAML_ESCAPE_RE) do |c|
+        YAML_ESCAPES.fetch(c) { c.ord <= 0xFF ? format("\\x%02X", c.ord) : format("\\u%04X", c.ord) }
+      end
       %("#{escaped}")
     end
   end

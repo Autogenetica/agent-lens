@@ -42,6 +42,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `SKILL.md` frontmatter now escapes backslashes and control characters.
+  The old escaper's `gsub("\\", "\\\\")` replaced each backslash with
+  itself, so a description, license, model id, or corpus filename containing
+  `\` wrote frontmatter that no YAML parser accepts. A crafted value
+  (`\"` followed by a newline) could also close the string early and add
+  keys such as `allowed-tools`.
 - `Shape` now inserts the corpus and framing into `EXTRACTION_PROMPT`
   literally. `String#sub` with a replacement string read `\\`, `\0`, `\&`,
   `\'` and `` \` `` as escapes, so backslashes in code or regex snippets
