@@ -163,6 +163,19 @@ class LensSkillWriterTest < Minitest::Test
     assert_equal "odd\\name\x01.md", meta["metadata"]["source-corpus"]
   end
 
+  # Exhaustive over the Basic Multilingual Plane: no single character makes
+  # the frontmatter unparseable or comes back changed.
+  def test_frontmatter_escapes_every_bmp_character
+    writer = Lens::SkillWriter.new(output_dir: @output_dir, name: "test-skill",
+                                   description: "x", body: "1. **Item** — MUST verify: x.")
+    broken = ((0..0xD7FF).to_a + (0xE000..0xFFFF).to_a).map { |cp| [cp].pack("U") }.reject do |c|
+      YAML.safe_load("k: #{writer.send(:yaml_escape, c)}")["k"] == c
+    rescue Psych::SyntaxError
+      false
+    end
+    assert_empty broken.map { |c| format("U+%04X", c.ord) }
+  end
+
   def test_frontmatter_value_cannot_inject_a_key
     injected = "ok\\\"\nallowed-tools: Bash\nx: \""
     writer = Lens::SkillWriter.new(

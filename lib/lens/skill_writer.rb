@@ -156,7 +156,9 @@ module Lens
       "\\" => "\\\\", '"' => "\\\"", "\n" => "\\n", "\r" => "\\r", "\t" => "\\t",
       "\u0085" => "\\N", " " => "\\L", " " => "\\P"
     }.freeze
-    YAML_ESCAPE_RE = /[\\"\x00-\x1f\x7f\u0085  ]/.freeze
+    # C0 and C1 controls, DEL, YAML's extra line breaks, and the two
+    # noncharacters Psych refuses even inside a quoted scalar.
+    YAML_ESCAPE_RE = /[\\"\u0000-\u001f\u007f-\u009f  ￾￿]/.freeze
 
     # YAML double-quoted scalar for frontmatter values. Escapes backslash,
     # double quote, and every control or line-break character, so no value
@@ -166,7 +168,7 @@ module Lens
     # backslash, which is the bug this replaced.
     def yaml_escape(value)
       escaped = value.to_s.gsub(YAML_ESCAPE_RE) do |c|
-        YAML_ESCAPES.fetch(c) { format("\\x%02X", c.ord) }
+        YAML_ESCAPES.fetch(c) { c.ord <= 0xFF ? format("\\x%02X", c.ord) : format("\\u%04X", c.ord) }
       end
       %("#{escaped}")
     end
