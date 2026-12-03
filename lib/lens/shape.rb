@@ -72,10 +72,15 @@ module Lens
 
     private
 
+    # Block form, not a replacement string: String#sub reads `\\`, `\0`,
+    # `\&`, `\'` and `` \` `` in a replacement string as escapes and
+    # backreferences, so code and regex snippets in a corpus would reach the
+    # model altered (or with the template spliced in). A block's return value
+    # is inserted literally.
     def build_prompt
       EXTRACTION_PROMPT
-        .sub("%FRAMING%", @framing.to_s)
-        .sub("%SOURCE%", @corpus.to_s)
+        .sub("%FRAMING%") { @framing.to_s }
+        .sub("%SOURCE%") { @corpus.to_s }
     end
 
     def chat
