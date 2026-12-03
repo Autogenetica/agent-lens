@@ -40,6 +40,15 @@ project uses [Semantic Versioning](https://semver.org/).
   caller checked it, so a mismatched invocation wrote a skill that
   `skills-ref validate` rejects (#16).
 
+### Fixed
+
+- `SKILL.md` frontmatter now escapes backslashes and control characters.
+  The old escaper's `gsub("\\", "\\\\")` replaced each backslash with
+  itself, so a description, license, model id, or corpus filename containing
+  `\` wrote frontmatter that no YAML parser accepts. A crafted value
+  (`\"` followed by a newline) could also close the string early and add
+  keys such as `allowed-tools`.
+
 ## [0.1.0] — 2026-06-11
 
 Initial release.

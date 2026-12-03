@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "yaml"
 
 class LensVersionTest < Minitest::Test
   def test_has_a_version
@@ -141,6 +142,39 @@ class LensSkillWriterTest < Minitest::Test
     refute_match(%r{/path/to/source\.md}, provenance, "must not record the absolute corpus path")
   end
 
+  # Every value lens writes into frontmatter has to come back out of a YAML
+  # parser byte for byte. Backslashes used to pass through unescaped, so
+  # `C:\path` was a syntax error and a crafted value could add keys.
+  def test_frontmatter_values_round_trip_through_yaml
+    tricky = {
+      description: 'Use when paths look like C:\skills\new or a line ends in \\',
+      license: "MIT \"quoted\"\tand tabbed",
+      model: "vendor\\model\u2028line"
+    }
+    writer = Lens::SkillWriter.new(
+      output_dir: @output_dir, name: "test-skill", body: "1. **Item** — MUST verify: x.",
+      source_path: "/tmp/odd\\name\x01.md", **tricky
+    )
+    meta = frontmatter(writer.write[:skill_path])
+
+    assert_equal tricky[:description], meta["description"]
+    assert_equal tricky[:license], meta["license"]
+    assert_equal tricky[:model], meta["metadata"]["model"]
+    assert_equal "odd\\name\x01.md", meta["metadata"]["source-corpus"]
+  end
+
+  def test_frontmatter_value_cannot_inject_a_key
+    injected = "ok\\\"\nallowed-tools: Bash\nx: \""
+    writer = Lens::SkillWriter.new(
+      output_dir: @output_dir, name: "test-skill", description: injected,
+      body: "1. **Item** — MUST verify: x."
+    )
+    meta = frontmatter(writer.write[:skill_path])
+
+    assert_equal injected, meta["description"]
+    assert_equal %w[description license metadata name], meta.keys.sort
+  end
+
   def test_provenance_records_corpus_sha256
     corpus_path = File.join(@tmp_dir, "corpus.md")
     File.write(corpus_path, "Sandi says: small objects.\n")
@@ -181,5 +215,11 @@ class LensSkillWriterTest < Minitest::Test
       body: "body"
     )
     assert_raises(Lens::Validator::InvalidName) { writer.write }
+  end
+
+  private
+
+  def frontmatter(skill_path)
+    YAML.safe_load(File.read(skill_path).split(/^---$/)[1])
   end
 end
