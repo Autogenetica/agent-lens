@@ -40,6 +40,16 @@ project uses [Semantic Versioning](https://semver.org/).
   caller checked it, so a mismatched invocation wrote a skill that
   `skills-ref validate` rejects (#16).
 
+### Fixed
+
+- `Shape` now inserts the corpus and framing into `EXTRACTION_PROMPT`
+  literally. `String#sub` with a replacement string read `\\`, `\0`, `\&`,
+  `\'` and `` \` `` as escapes, so backslashes in code or regex snippets
+  reached the model altered: one line each in the bench's `rails-guides.md`
+  and `writebook-app.md` lost a backslash, and a `\'` or `` \` `` would have
+  spliced part of the template into the source. The prompt text is
+  unchanged.
+
 ## [0.1.0] — 2026-06-11
 
 Initial release.
