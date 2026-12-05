@@ -47,6 +47,14 @@ class LensSelectionTest < Minitest::Test
     assert_equal 3, names.uniq.size
   end
 
+  def test_question_lists_catalog_in_order_and_quotes_the_prompt
+    cards = [S::Card.new(name: "beta", description: "b desc"), S::Card.new(name: "alpha", description: "a desc")]
+    q = S.question(cards, "fix the N+1 in posts#index")
+    assert_operator q.index("name: beta"), :<, q.index("name: alpha")
+    assert_includes q, "fix the N+1 in posts#index"
+    assert_includes q, '"none"'
+  end
+
   def test_catalog_is_seeded
     cards = %w[a b c d e f].map { |n| S::Card.new(name: n, description: n) }
     assert_equal S.catalog(cards, seed: 7), S.catalog(cards, seed: 7)

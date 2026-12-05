@@ -1,0 +1,16 @@
+# Sibling-selection prompts for the three Rails casts (#46 A). <skill>\t<prompt>.
+# Each prompt is a small ticket that one cast clearly owns; "none" rows are controls.
+rails-idiom-discipline	Posts#index fires a query per author. Fix the N+1 the Rails way.
+rails-idiom-discipline	Move the "published in the last week" filter out of the controller into something reusable on Post.
+rails-idiom-discipline	The signup form should show validation errors inline instead of a flash. Keep it idiomatic Rails.
+rails-idiom-discipline	Add a counter of comments per post without a COUNT query on every page load.
+writebook-conventions	Add a "duplicate page" action to books. Follow how this app already structures its controllers and concerns.
+writebook-conventions	In this codebase, add a reader-visible "last edited" timestamp to leaves, matching existing patterns.
+writebook-conventions	Add an archive toggle for books the way this app does other state flags, not a generic gem.
+writebook-conventions	Wire a new Turbo Stream update when a page is reordered, consistent with how this app broadcasts today.
+rails-testing-discipline	Write tests for the password reset flow, including the expired-token and unknown-email cases.
+rails-testing-discipline	This PR adds a discount code field; before it ships, cover every behaviour the ticket states with tests.
+rails-testing-discipline	Our model spec only checks the happy path for Order#total. Add the edge cases.
+rails-testing-discipline	Add a system test that proves a guest cannot reach the admin dashboard.
+none	Write a haiku about autumn leaves.
+none	Convert this Python list comprehension into a for loop: [x*2 for x in xs if x > 0]

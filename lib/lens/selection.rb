@@ -50,6 +50,22 @@ module Lens
       cards.map { |c| "- name: #{c.name}\n  description: #{c.description}" }.join("\n")
     end
 
+    # The question the model answers per prompt. It sees only the catalog,
+    # as an agent harness would before loading any skill body.
+    def self.question(catalog, prompt_text)
+      <<~Q
+        You are an agent with these skills installed. Each is shown only by name and description.
+
+        #{render_catalog(catalog)}
+
+        A user sends this request:
+
+        #{prompt_text}
+
+        Which single skill would you load to handle it? Answer with the skill name exactly as listed, or "none" if no skill fits. Answer with the name only.
+      Q
+    end
+
     # One prompt per line: "<expected-skill-name>\t<prompt text>". Blank lines
     # and lines starting with # are skipped. The expected name may be "none"
     # for an out-of-territory control.
