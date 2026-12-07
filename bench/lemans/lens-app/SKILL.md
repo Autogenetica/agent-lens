@@ -1,6 +1,6 @@
 ---
 name: writebook-conventions
-description: "Writebook Conventions skill — a pre-response verification checklist applied when the user's conversation falls within the trigger conditions of any listed item. Use this skill whenever the agent is acting as a Rails engineer solving small, well-scoped tickets against this application, keeping to the conventions its own code establishes, even when the user doesn't name the underlying patterns explicitly. (Auto-generated description; override with --description for publication.)"
+description: "Writebook Conventions skill — a pre-response verification checklist applied when the user's conversation falls within the trigger conditions of any listed item. Use this skill only for Writebook's own domain: books, leaves, pages, sections, pictures, accesses, and the in-house machinery around them (Leafable delegated types, positioned_within ordering, leaf search index, book slugs, edit history, Turbo Stream broadcasts on leafables, ensure_editable / ensure_can_administer). Pick it when the ticket names those models or asks to match how this app already does something. Not for generic Rails idioms (N+1 fixes, scopes, counter caches, validation errors) or test-writing tickets; those belong to sibling skills."
 license: "Pending review"
 metadata:
   shaped-by: "agent-lens v0.1.0"
