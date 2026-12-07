@@ -43,4 +43,17 @@ class LensShapePromptTest < Minitest::Test
     assert_includes prompt_for(corpus: "x"),
                     "The agent operates as #{Lens::Shape::DEFAULT_FRAMING}."
   end
+
+  def test_openrouter_model_id_gets_vendor_prefix_and_dotted_version
+    assert_equal "anthropic/claude-sonnet-4.6", Lens::Shape.model_for("claude-sonnet-4-6", :openrouter)
+  end
+
+  def test_model_id_with_slash_or_anthropic_provider_passes_through
+    assert_equal "openai/gpt-5", Lens::Shape.model_for("openai/gpt-5", :openrouter)
+    assert_equal "claude-sonnet-4-6", Lens::Shape.model_for("claude-sonnet-4-6", :anthropic)
+  end
+
+  def test_unknown_provider_is_rejected
+    assert_raises(ArgumentError) { Lens::Shape.new(corpus: "x", provider: :bogus) }
+  end
 end

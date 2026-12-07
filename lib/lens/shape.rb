@@ -55,10 +55,24 @@ module Lens
       #{'%SOURCE%'}
     PROMPT
 
-    def initialize(corpus:, framing: DEFAULT_FRAMING, model: DEFAULT_MODEL)
+    # Env var holding the key for each supported provider.
+    PROVIDER_KEYS = { anthropic: "ANTHROPIC_API_KEY", openrouter: "OPENROUTER_API_KEY" }.freeze
+
+    # OpenRouter namespaces model ids by vendor ("anthropic/claude-sonnet-4.6");
+    # pass ids that already carry a slash through untouched.
+    def self.model_for(model, provider)
+      return model unless provider == :openrouter && !model.include?("/")
+
+      "anthropic/#{model.sub(/-(\d+)-(\d+)\z/, '-\\1.\\2')}"
+    end
+
+    def initialize(corpus:, framing: DEFAULT_FRAMING, model: DEFAULT_MODEL, provider: :anthropic)
       @corpus = corpus
       @framing = framing || DEFAULT_FRAMING
-      @model = model
+      @provider = provider.to_sym
+      raise ArgumentError, "unknown provider #{provider}" unless PROVIDER_KEYS.key?(@provider)
+
+      @model = self.class.model_for(model, @provider)
       configure_llm
     end
 
@@ -84,12 +98,19 @@ module Lens
     end
 
     def chat
-      @chat ||= RubyLLM.chat(model: @model)
+      @chat ||= self.class.chat(model: @model, provider: @provider)
+    end
+
+    def self.chat(model:, provider:)
+      return RubyLLM.chat(model: model) if provider == :anthropic
+
+      RubyLLM.chat(model: model, provider: provider, assume_model_exists: true)
     end
 
     def configure_llm
       RubyLLM.configure do |c|
         c.anthropic_api_key = ENV["ANTHROPIC_API_KEY"]
+        c.openrouter_api_key = ENV["OPENROUTER_API_KEY"]
         c.request_timeout = 300
         c.max_retries = 5
         c.retry_interval = 2
