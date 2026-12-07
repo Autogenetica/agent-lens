@@ -30,13 +30,14 @@ require "dotenv"
 require_relative "../lib/lens"
 
 opts = { runs: 3, out: "eval", model: Lens::Shape::DEFAULT_MODEL, framing: nil, env_file: nil, compare: nil,
-         select: nil, prompts: nil, shuffles: 3 }
+         select: nil, prompts: nil, shuffles: 3, provider: :anthropic }
 OptionParser.new do |o|
   o.banner = "usage: bin/eval CORPUS [options] | bin/eval --compare DIR_A DIR_B"
   o.on("--framing F", String) { |v| opts[:framing] = v }
   o.on("--runs N", Integer) { |v| opts[:runs] = v }
   o.on("--out DIR", String) { |v| opts[:out] = v }
   o.on("--model M", String) { |v| opts[:model] = v }
+  o.on("--provider P", %w[anthropic openrouter], "anthropic (default) or openrouter") { |v| opts[:provider] = v.to_sym }
   o.on("--env-file F", String) { |v| opts[:env_file] = v }
   o.on("--compare", "Compare two capture directories") { opts[:compare] = true }
   o.on("--select", "Sibling-selection probe over CARDS_DIR...") { opts[:select] = true }
@@ -82,7 +83,8 @@ if opts[:select]
   abort "usage: bin/eval --select CARDS_DIR... --prompts FILE" if ARGV.empty? || opts[:prompts].nil?
   env_file = opts[:env_file] || File.expand_path(".env", Dir.pwd)
   Dotenv.load(env_file) if File.exist?(env_file)
-  abort "ANTHROPIC_API_KEY is not set" if ENV["ANTHROPIC_API_KEY"].to_s.empty?
+  key_var = Lens::Shape::PROVIDER_KEYS.fetch(opts[:provider])
+  abort "#{key_var} is not set" if ENV[key_var].to_s.empty?
 
   S = Lens::Selection
   cards = S.cards(*ARGV)
@@ -91,7 +93,8 @@ if opts[:select]
   catalog_sha = Digest::SHA256.hexdigest(S.render_catalog(cards.sort_by(&:name)))[0, 12]
   dir = File.join(opts[:out], "select-#{catalog_sha}")
   FileUtils.mkdir_p(dir)
-  Lens::Shape.new(corpus: "", model: opts[:model]) # configures RubyLLM
+  model = Lens::Shape.model_for(opts[:model], opts[:provider])
+  Lens::Shape.new(corpus: "", model: model, provider: opts[:provider]) # configures RubyLLM
   puts "#{cards.size} cards x #{prompts.size} prompts x #{opts[:shuffles]} shuffles into #{dir}"
 
   picks = []
@@ -99,7 +102,7 @@ if opts[:select]
     opts[:shuffles].times do |seed|
       catalog = S.catalog(cards, seed: seed)
       prompts.each do |prompt|
-        answer = RubyLLM.chat(model: opts[:model]).with_temperature(0).ask(S.question(catalog, prompt.text)).content.to_s
+        answer = Lens::Shape.chat(model: model, provider: opts[:provider]).with_temperature(0).ask(S.question(catalog, prompt.text)).content.to_s
         pick = S.parse_pick(answer, names)
         picks << [prompt, pick]
         log.puts JSON.generate(seed: seed, order: catalog.map(&:name), expected: prompt.expected,
@@ -111,7 +114,7 @@ if opts[:select]
 
   result = S.score(picks)
   File.write(File.join(dir, "summary.json"), JSON.pretty_generate(
-    model: opts[:model], catalog_sha: catalog_sha, cards: names, prompts_file: File.basename(opts[:prompts]),
+    model: model, provider: opts[:provider], catalog_sha: catalog_sha, cards: names, prompts_file: File.basename(opts[:prompts]),
     shuffles: opts[:shuffles], captured_at: Time.now.utc.iso8601, **result
   ))
   result[:per_skill].each do |skill, r|
