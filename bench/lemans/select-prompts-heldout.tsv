@@ -1,0 +1,18 @@
+# Held-out sibling-selection prompts (#46 A4). Written after A3, so none use the
+# words the A3 writebook description rules out (N+1, scope, counter cache,
+# validation error) or the A/A3 phrasings. Generic Rails tickets dominate,
+# since that is where the four A misses were. <skill>\t<prompt>.
+rails-idiom-discipline	The orders page loads each customer and then fetches their line items one at a time in the view. Make the page run a fixed number of queries.
+rails-idiom-discipline	Three controllers repeat where(active: true).where("created_at > ?", 30.days.ago). Consolidate that on the model.
+rails-idiom-discipline	When checkout is submitted without a shipping address, re-render the form and highlight the bad fields.
+rails-idiom-discipline	Showing how many reviews each product has is slow. Keep the tally on the product row instead.
+rails-idiom-discipline	A before_save callback sends the welcome email, so it fires even when the transaction rolls back. Fix that.
+rails-idiom-discipline	ProjectsController builds the attributes hash by hand before create. Tighten it so only allowed fields get through.
+rails-idiom-discipline	Invoice#status is a string compared against literals all over the code. Give it named states with predicate methods.
+rails-idiom-discipline	Price formatting is copy-pasted across four views. Put it in one place.
+writebook-conventions	Add a "copy link to this section" button on section leaves in the book reader.
+writebook-conventions	Readers want to bookmark a page within a book; persist it per user next to the existing access records.
+rails-testing-discipline	There are no tests for the CSV export endpoint. Add request tests, including the empty and malformed cases.
+rails-testing-discipline	The coupon expiry change is ready; make sure every behaviour it claims has a test, including expiry exactly at midnight.
+none	Summarize the plot of Moby-Dick in two sentences.
+none	What is the time complexity of binary search, and why?
