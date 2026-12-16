@@ -39,6 +39,10 @@ project uses [Semantic Versioning](https://semver.org/).
   equal its parent directory; the validator left that to the caller and no
   caller checked it, so a mismatched invocation wrote a skill that
   `skills-ref validate` rejects (#16).
+- `SkillWriter` takes the corpus as `source_files:` (the `Corpus` entries)
+  only. `source_path:` and `source_sha256:` are gone: the CLI passed all
+  three, and the writer's fallback that re-hashed `source_path` from disk
+  never ran, since every entry already carries its sha256.
 
 ### Fixed
 

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "digest"
 require "fileutils"
 require "time"
 
@@ -17,15 +16,13 @@ module Lens
       on it (e.g., *"Per **<item name>**, I'd suggest..."*).
     HEADER
 
-    def initialize(output_dir:, name:, description:, body:, license: "Pending review", framing: nil, source_path: nil, source_sha256: nil, source_files: [], model: nil, shaped_at: nil)
+    def initialize(output_dir:, name:, description:, body:, license: "Pending review", framing: nil, source_files: [], model: nil, shaped_at: nil)
       @output_dir = output_dir
       @name = name
       @description = description
       @body = body
       @license = license
       @framing = framing
-      @source_path = source_path
-      @source_sha256 = source_sha256
       @source_files = source_files
       @model = model
       @shaped_at = shaped_at
@@ -107,8 +104,7 @@ module Lens
     end
 
     def source_basename
-      return "unknown" if @source_path.nil?
-      File.basename(@source_path.to_s)
+      @source_files.first&.basename || "unknown"
     end
 
     def multi_file?
@@ -140,18 +136,10 @@ module Lens
     # source regardless of where it lived, and the path would ship the
     # author's filesystem layout inside a published skill (#7).
     def render_source_corpus
-      return "(unknown)" if @source_path.nil?
+      return "(unknown)" if @source_files.empty?
       return "#{@source_files.size} files, concatenated in this order:" if multi_file?
 
-      sha = source_sha256
-      sha ? "`#{source_basename}` (sha256: `#{sha}`)" : "`#{source_basename}`"
-    end
-
-    def source_sha256
-      return @source_sha256 if @source_sha256
-      return nil unless @source_path && File.file?(@source_path.to_s)
-
-      Digest::SHA256.file(@source_path.to_s).hexdigest
+      "`#{source_basename}` (sha256: `#{@source_files.first.sha256}`)"
     end
 
     def title_case(slug)
