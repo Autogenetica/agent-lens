@@ -42,6 +42,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `SkillWriter` reads the clock once per cast, so `SKILL.md`'s `shaped-at`
+  and `PROVENANCE.md`'s "Shaped at" always agree. They were two separate
+  `Time.now` calls and could differ by a second when a write straddled a
+  second boundary. `SkillWriter.new` takes an optional `shaped_at:` (a
+  `Time`) for reproducible output.
 - `Shape` now inserts the corpus and framing into `EXTRACTION_PROMPT`
   literally. `String#sub` with a replacement string read `\\`, `\0`, `\&`,
   `\'` and `` \` `` as escapes, so backslashes in code or regex snippets

@@ -17,7 +17,7 @@ module Lens
       on it (e.g., *"Per **<item name>**, I'd suggest..."*).
     HEADER
 
-    def initialize(output_dir:, name:, description:, body:, license: "Pending review", framing: nil, source_path: nil, source_sha256: nil, source_files: [], model: nil)
+    def initialize(output_dir:, name:, description:, body:, license: "Pending review", framing: nil, source_path: nil, source_sha256: nil, source_files: [], model: nil, shaped_at: nil)
       @output_dir = output_dir
       @name = name
       @description = description
@@ -28,27 +28,33 @@ module Lens
       @source_sha256 = source_sha256
       @source_files = source_files
       @model = model
+      @shaped_at = shaped_at
     end
 
     def write
       Validator.validate_name!(@name)
       Validator.validate_description!(@description)
 
+      # One clock read per cast: SKILL.md's `shaped-at` and PROVENANCE.md's
+      # "Shaped at" record the same event, so they must not straddle a
+      # second boundary and disagree.
+      stamp = (@shaped_at || Time.now).utc.iso8601
+
       FileUtils.mkdir_p(@output_dir)
       skill_path = File.join(@output_dir, "SKILL.md")
-      File.write(skill_path, render_skill_md)
+      File.write(skill_path, render_skill_md(stamp))
 
       docs_dir = File.join(@output_dir, "docs")
       FileUtils.mkdir_p(docs_dir)
       provenance_path = File.join(docs_dir, "PROVENANCE.md")
-      File.write(provenance_path, render_provenance)
+      File.write(provenance_path, render_provenance(stamp))
 
       { skill_path: skill_path, provenance_path: provenance_path }
     end
 
     private
 
-    def render_skill_md
+    def render_skill_md(stamp)
       <<~MD
         ---
         name: #{@name}
@@ -56,7 +62,7 @@ module Lens
         license: #{yaml_escape(@license)}
         metadata:
           shaped-by: "agent-lens v#{Lens::VERSION}"
-          shaped-at: "#{Time.now.utc.iso8601}"
+          shaped-at: "#{stamp}"
           source-corpus: #{yaml_escape(source_corpus_label)}
           model: #{yaml_escape(@model || "unknown")}
         ---
@@ -71,12 +77,12 @@ module Lens
       MD
     end
 
-    def render_provenance
+    def render_provenance(stamp)
       <<~MD
         # Provenance — #{@name}
 
         - **Shaped by:** [agent-lens](https://github.com/Autogenetica/agent-lens) v#{Lens::VERSION}
-        - **Shaped at:** #{Time.now.utc.iso8601}
+        - **Shaped at:** #{stamp}
         - **Source corpus:** #{render_source_corpus}#{render_source_files}
         - **Model:** `#{@model || "unknown"}`
         - **Framing:** #{@framing ? "`#{@framing}`" : "(default)"}

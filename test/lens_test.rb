@@ -173,6 +173,34 @@ class LensSkillWriterTest < Minitest::Test
     assert_match(/`source\.md` \(sha256: `abc123`\)/, provenance)
   end
 
+  def test_skill_md_and_provenance_share_one_shaped_at
+    writer = Lens::SkillWriter.new(
+      output_dir: @output_dir,
+      name: "test-skill",
+      description: "A test skill for verifying both files record the same cast time.",
+      body: "1. **Test item** — MUST verify: something.",
+      shaped_at: Time.utc(2026, 12, 15, 23, 59, 59) + 0.9999
+    )
+    paths = writer.write
+
+    assert_match(/^  shaped-at: "2026-12-15T23:59:59Z"$/, File.read(paths[:skill_path]))
+    assert_match(/^- \*\*Shaped at:\*\* 2026-12-15T23:59:59Z$/, File.read(paths[:provenance_path]))
+  end
+
+  def test_shaped_at_defaults_to_now_and_matches_across_files
+    paths = Lens::SkillWriter.new(
+      output_dir: @output_dir,
+      name: "test-skill",
+      description: "A test skill for verifying the default cast time is shared.",
+      body: "1. **Test item** — MUST verify: something."
+    ).write
+
+    skill_at = File.read(paths[:skill_path])[/^  shaped-at: "(\S+)"$/, 1]
+    provenance_at = File.read(paths[:provenance_path])[/^- \*\*Shaped at:\*\* (\S+)$/, 1]
+    refute_nil skill_at
+    assert_equal skill_at, provenance_at
+  end
+
   def test_rejects_invalid_name_at_write_time
     writer = Lens::SkillWriter.new(
       output_dir: @output_dir,
