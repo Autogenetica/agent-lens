@@ -38,7 +38,7 @@ module Lens
       # One clock read per cast: SKILL.md's `shaped-at` and PROVENANCE.md's
       # "Shaped at" record the same event, so they must not straddle a
       # second boundary and disagree.
-      stamp = (@shaped_at || Time.now).utc.iso8601
+      stamp = (@shaped_at || Time.now).getutc.iso8601
 
       FileUtils.mkdir_p(@output_dir)
       skill_path = File.join(@output_dir, "SKILL.md")

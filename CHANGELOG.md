@@ -46,7 +46,9 @@ project uses [Semantic Versioning](https://semver.org/).
   and `PROVENANCE.md`'s "Shaped at" always agree. They were two separate
   `Time.now` calls and could differ by a second when a write straddled a
   second boundary. `SkillWriter.new` takes an optional `shaped_at:` (a
-  `Time`) for reproducible output.
+  `Time`, recorded as given, in UTC to the whole second) for reproducible
+  output from library callers; `lens shape` never sets it, so CLI casts
+  always record the wall clock.
 - `Shape` now inserts the corpus and framing into `EXTRACTION_PROMPT`
   literally. `String#sub` with a replacement string read `\\`, `\0`, `\&`,
   `\'` and `` \` `` as escapes, so backslashes in code or regex snippets
