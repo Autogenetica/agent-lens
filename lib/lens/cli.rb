@@ -111,8 +111,6 @@ module Lens
         body: body,
         license: options[:license],
         framing: options[:framing],
-        source_path: files.first.path,
-        source_sha256: files.first.sha256,
         source_files: files,
         model: options[:model]
       )

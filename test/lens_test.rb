@@ -120,7 +120,7 @@ class LensSkillWriterTest < Minitest::Test
       body: "1. **Test item** — MUST verify: if testing, have you asserted something?",
       license: "MIT",
       framing: "a test runner",
-      source_path: "/path/to/source.md",
+      source_files: [Lens::Corpus::Entry.new(path: "/path/to/source.md", basename: "source.md", sha256: "abc123", bytes: 10)],
       model: "claude-sonnet-4-6"
     )
 
@@ -151,7 +151,7 @@ class LensSkillWriterTest < Minitest::Test
       name: "test-skill",
       description: "A test skill for verifying the writer records a content hash in the provenance file.",
       body: "1. **Test item** — MUST verify: something.",
-      source_path: corpus_path
+      source_files: Lens::Corpus.gather([corpus_path])[:files]
     )
     provenance = File.read(writer.write[:provenance_path])
 
@@ -159,14 +159,14 @@ class LensSkillWriterTest < Minitest::Test
     refute_match(Regexp.new(Regexp.escape(@tmp_dir)), provenance, "must not leak the temp dir")
   end
 
-  def test_provenance_prefers_explicit_sha256_over_reading_the_file
+  # The writer trusts the entry's hash; it never re-reads the corpus from disk.
+  def test_provenance_takes_sha256_from_the_entry_not_the_disk
     writer = Lens::SkillWriter.new(
       output_dir: @output_dir,
       name: "test-skill",
-      description: "A test skill for verifying an explicit sha256 wins over hashing the path.",
+      description: "A test skill for verifying the entry's sha256 is used without hashing the path.",
       body: "1. **Test item** — MUST verify: something.",
-      source_path: "/nowhere/source.md",
-      source_sha256: "abc123"
+      source_files: [Lens::Corpus::Entry.new(path: "/nowhere/source.md", basename: "source.md", sha256: "abc123", bytes: 3)]
     )
     provenance = File.read(writer.write[:provenance_path])
 
