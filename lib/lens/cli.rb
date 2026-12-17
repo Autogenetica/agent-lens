@@ -91,6 +91,10 @@ module Lens
         files.each { |f| say_status :file, "#{f.path} (#{f.bytes} bytes)" }
       end
 
+      if (stale = Staleness.status(options[:output], files))
+        say_status :provenance, stale
+      end
+
       shaper = Shape.new(
         corpus: corpus,
         framing: options[:framing],
