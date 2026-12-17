@@ -48,7 +48,10 @@ project uses [Semantic Versioning](https://semver.org/).
   cloned repo's `docs/notes.md -> ../../.env` was sent to the model as
   corpus and recorded in `PROVENANCE.md` under the innocent basename.
   Symlinks that stay inside the directory still work, and a file named
-  explicitly on the command line is still read as given.
+  explicitly on the command line is still read as given. A skill previously
+  cast from a directory that relied on an out-of-tree link no longer
+  re-casts with the same command; passing the target explicitly changes the
+  recorded basename and boundary marker, though the sha256 still matches.
 - `SkillWriter` reads the clock once per cast, so `SKILL.md`'s `shaped-at`
   and `PROVENANCE.md`'s "Shaped at" always agree. They were two separate
   `Time.now` calls and could differ by a second when a write straddled a
