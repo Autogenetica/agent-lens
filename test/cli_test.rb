@@ -93,6 +93,23 @@ class LensCLITest < Minitest::Test
     refute File.exist?(@output), "should not create the output dir"
   end
 
+  def test_shape_exits_1_before_shaping_when_a_directory_symlink_escapes
+    corpus_dir = File.join(@tmp, "docs")
+    FileUtils.mkdir_p(corpus_dir)
+    File.write(File.join(corpus_dir, "guide.md"), "guide\n")
+    File.symlink(@env_file, File.join(corpus_dir, "notes.md"))
+    calls = 0
+    Lens::Shape.stub(:new, ->(**) { calls += 1 }) do
+      status, out, = run_cli("shape", corpus_dir, "--output", @output,
+                             "--name", "corpus-notes", "--env-file", @env_file)
+
+      assert_equal 1, status
+      assert_match(/notes\.md is a symlink that resolves outside/, out)
+    end
+    assert_equal 0, calls, "should not shape when the corpus escapes its directory"
+    refute File.exist?(@output), "should not create the output dir"
+  end
+
   def test_shape_rejects_invalid_name_before_shaping
     calls = 0
     Lens::Shape.stub(:new, ->(**) { calls += 1 }) do
