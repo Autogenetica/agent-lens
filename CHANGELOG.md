@@ -42,6 +42,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `lens shape DIR` no longer reads a symlink inside `DIR` that resolves to
+  a file outside it; it exits 1 naming the link (`Lens::Corpus::Escapes`)
+  before any LLM call. The extension filter looked at the link's name, so a
+  cloned repo's `docs/notes.md -> ../../.env` was sent to the model as
+  corpus and recorded in `PROVENANCE.md` under the innocent basename.
+  Symlinks that stay inside the directory still work, and a file named
+  explicitly on the command line is still read as given.
 - `SkillWriter` reads the clock once per cast, so `SKILL.md`'s `shaped-at`
   and `PROVENANCE.md`'s "Shaped at" always agree. They were two separate
   `Time.now` calls and could differ by a second when a write straddled a

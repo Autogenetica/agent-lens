@@ -127,7 +127,7 @@ module Lens
     rescue Validator::InvalidName, Validator::InvalidDescription => e
       say_error "Invalid skill metadata: #{e.message}"
       exit 1
-    rescue Corpus::Missing, Corpus::Empty => e
+    rescue Corpus::Missing, Corpus::Empty, Corpus::Escapes => e
       say_error e.message
       exit 1
     end

@@ -76,6 +76,57 @@ class LensCorpusTest < Minitest::Test
     assert_raises(Lens::Corpus::Missing) { Lens::Corpus.gather([File.join(@tmp, "nope.md")]) }
   end
 
+  def test_directory_symlink_resolving_outside_raises
+    secret = write("secret.env", "API_KEY=do-not-send\n")
+    File.symlink(secret, File.join(@dir, "03-notes.md"))
+
+    error = assert_raises(Lens::Corpus::Escapes) { Lens::Corpus.gather([@dir]) }
+    assert_match(/03-notes\.md is a symlink that resolves outside/, error.message)
+  end
+
+  def test_relative_directory_symlink_climbing_out_raises
+    write("outside.md", "outside\n")
+    File.symlink("../outside.md", File.join(@dir, "03-up.md"))
+
+    assert_raises(Lens::Corpus::Escapes) { Lens::Corpus.gather([@dir]) }
+  end
+
+  def test_sibling_prefix_directory_does_not_count_as_inside
+    sibling = File.join(@tmp, "patterns-private")
+    FileUtils.mkdir_p(sibling)
+    File.write(File.join(sibling, "key.md"), "private\n")
+    File.symlink(File.join(sibling, "key.md"), File.join(@dir, "03-key.md"))
+
+    assert_raises(Lens::Corpus::Escapes) { Lens::Corpus.gather([@dir]) }
+  end
+
+  def test_directory_symlink_staying_inside_is_read
+    File.symlink("02-second.md", File.join(@dir, "03-alias.md"))
+
+    result = Lens::Corpus.gather([@dir])
+
+    assert_equal %w[01-first.markdown 02-second.md 03-alias.md], result[:files].map(&:basename)
+  end
+
+  def test_symlinked_directory_argument_is_resolved_before_containment
+    link = File.join(@tmp, "patterns-link")
+    File.symlink(@dir, link)
+
+    result = Lens::Corpus.gather([link])
+
+    assert_equal %w[01-first.markdown 02-second.md], result[:files].map(&:basename)
+  end
+
+  def test_explicit_symlink_argument_is_taken_as_given
+    target = write("elsewhere.txt", "named on purpose\n")
+    link = File.join(@tmp, "named.md")
+    File.symlink(target, link)
+
+    result = Lens::Corpus.gather([link])
+
+    assert_equal "named on purpose\n", result[:text]
+  end
+
   def test_empty_directory_raises
     empty = File.join(@tmp, "empty")
     FileUtils.mkdir_p(empty)
